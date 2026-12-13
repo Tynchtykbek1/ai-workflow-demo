@@ -1,0 +1,72 @@
+# Knowledge lifecycle of ONE card:
+# source page changed -> AI draft -> checks -> moderator -> publish -> reindex -> bot reload -> notify
+# If a step fails for good, the engine undoes finished steps in reverse order (Saga).
+name: card_update
+description: Update an intent card when its official source page changes.
+
+inputs:                       # defaults; override with --set key=value
+  card_id: ersu_scholarship_deadline
+  source_page: data/sources/ersu_scholarship.txt
+  moderator_decision: approve # try: reject
+  bot: local                  # try: down    (bot reload fails -> Saga rollback)
+  notify_channel: telegram    # try: broken  (notify fails -> ignored, policy continue)
+  today: ""                   # run.py fills today's date
+
+steps:
+  - id: detect
+    uses: source.detect_change
+    with:
+      page: ${inputs.source_page}
+      card_id: ${inputs.card_id}
+    end_if: not ${steps.detect.changed}   # page did not change -> nothing to do
+
+  - id: draft
+    uses: ai.draft_update
+    retry: {max_attempts: 3, backoff_seconds: 0.5}
+    with:
+      card: ${steps.detect.card}
+      page_text: ${steps.detect.page_text}
+      page_hash: ${steps.detect.page_hash}
+      today: ${inputs.today}
+
+  - id: check_dates
+    uses: checks.dates
+    with: {card: "${steps.draft.card}", today: "${inputs.today}"}
+
+  - id: check_links
+    uses: checks.links
+    with:
+      card: ${steps.draft.card}
+      allowed_domains: [ersumessina.it, unime.it, poliziadistato.it]
+
+  - id: check_duplicates
+    uses: checks.duplicates
+    with: {card: "${steps.draft.card}", max_similarity: 0.6}
+
+  - id: approve
+    uses: moderation.approve
+    with:
+      card_id: ${steps.draft.card_id}
+      version: ${steps.draft.version}
+      decision: ${inputs.moderator_decision}
+
+  - id: publish
+    uses: cards.publish
+    with: {card_id: "${steps.draft.card_id}", version: "${steps.draft.version}"}
+
+  - id: reindex
+    uses: search.reindex
+
+  - id: bot_reload
+    uses: bot.reload
+    retry: {max_attempts: 3, backoff_seconds: 0.2}
+    with: {bot: "${inputs.bot}"}
+
+  - id: notify
+    uses: notify.send
+    on_failure: continue              # a lost message is not worth a rollback
+    retry: {max_attempts: 2, backoff_seconds: 0.2}
+    with:
+      channel: ${inputs.notify_channel}
+      card_id: ${steps.draft.card_id}
+      version: ${steps.draft.version}

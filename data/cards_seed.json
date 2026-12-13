@@ -1,0 +1,47 @@
+{
+  "_note": "SYNTHETIC demo data in the shape of info_rag_bot intent cards. Not real, not checked facts.",
+  "cards": [
+    {
+      "intent_id": "ersu_scholarship_deadline",
+      "topic": "ersu",
+      "title": "ERSU scholarship application deadline",
+      "examples": ["when is the ersu scholarship deadline", "until when can I apply for the ersu scholarship"],
+      "answer": "The ERSU scholarship 2026/27 application is open until 2026-11-30. Apply online on the ERSU portal.",
+      "status": "official",
+      "source_urls": ["https://www.ersumessina.it/bandi/borsa-2026-27"],
+      "checked_at": "2026-09-01",
+      "valid_until": "2026-11-30",
+      "source_hash": "000000000000",
+      "version": 1,
+      "state": "active"
+    },
+    {
+      "intent_id": "permesso_renewal_documents",
+      "topic": "permesso",
+      "title": "Documents to renew the permesso di soggiorno for study",
+      "examples": ["what documents do I need to renew my permesso", "permesso renewal documents for students"],
+      "answer": "For the renewal you need the postal kit, passport copy, enrollment certificate, proof of income and health insurance.",
+      "status": "official",
+      "source_urls": ["https://www.poliziadistato.it/articolo/permesso-studio"],
+      "checked_at": "2026-10-01",
+      "valid_until": "2027-09-30",
+      "source_hash": "aaaaaaaaaaaa",
+      "version": 1,
+      "state": "active"
+    },
+    {
+      "intent_id": "ersu_canteen_card",
+      "topic": "ersu",
+      "title": "How to get the ERSU canteen card",
+      "examples": ["how do I get the canteen card", "ersu mensa card"],
+      "answer": "Request the canteen card at the ERSU office with your student ID and a passport photo.",
+      "status": "student_experience",
+      "source_urls": ["https://www.ersumessina.it/ristorazione"],
+      "checked_at": "2026-10-15",
+      "valid_until": "2027-07-31",
+      "source_hash": "bbbbbbbbbbbb",
+      "version": 1,
+      "state": "active"
+    }
+  ]
+}

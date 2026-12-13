@@ -1,0 +1,35 @@
+# Answer pipeline: SAME engine, different YAML, no engine code changes.
+# retrieve -> AI selects a card id -> freshness check -> reply OR refuse
+name: answer
+description: Answer a student question with a checked card, or refuse.
+
+inputs:
+  question: When is the ERSU scholarship deadline?
+  today: ""
+
+steps:
+  - id: retrieve
+    uses: search.retrieve
+    with: {question: "${inputs.question}", top_k: 3}
+
+  - id: select
+    uses: ai.select_card
+    retry: {max_attempts: 3, backoff_seconds: 0.5}
+    with:
+      question: ${inputs.question}
+      candidates: ${steps.retrieve.candidates}
+
+  - id: freshness
+    uses: checks.freshness
+    when: ${steps.select.selected}
+    with: {card: "${steps.select.card}", today: "${inputs.today}"}
+
+  - id: reply
+    uses: answer.reply
+    when: ${steps.select.selected}
+    with: {card: "${steps.select.card}", warning: "${steps.freshness.warning}"}
+
+  - id: refuse
+    uses: answer.refuse
+    when: not ${steps.select.selected}
+    with: {question: "${inputs.question}"}
