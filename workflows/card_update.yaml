@@ -6,7 +6,7 @@ description: Update an intent card when its official source page changes.
 
 inputs:                       # defaults; override with --set key=value
   card_id: ersu_scholarship_deadline
-  source_page: data/sources/ersu_scholarship.txt
+  source_page: data/sources/ersu_scholarship.txt   # a file or an https URL
   moderator_decision: approve # try: reject
   bot: local                  # try: down    (bot reload fails -> Saga rollback)
   notify_channel: telegram    # try: broken  (notify fails -> ignored, policy continue)
@@ -15,6 +15,7 @@ inputs:                       # defaults; override with --set key=value
 steps:
   - id: detect
     uses: source.detect_change
+    retry: {max_attempts: 3, backoff_seconds: 2}   # a real site can be slow or down
     with:
       page: ${inputs.source_page}
       card_id: ${inputs.card_id}

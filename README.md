@@ -18,7 +18,9 @@ python run.py --reset workflows/card_update.yaml --set source_page=data/sources/
 python run.py workflows/answer.yaml --set "question=When is the ERSU scholarship deadline?"
 python run.py workflows/answer.yaml --set "question=Where can I buy a bike?"   # bot refuses
 python run.py --list-steps                                      # all plugins
-python -m unittest -v                                           # 16 tests
+python watch.py                                                 # trigger: check all sites in sources.yaml once
+python watch.py --every 60                                      # ... every 60 minutes (Ctrl+C to stop)
+python -m unittest -v                                           # 18 tests
 ```
 
 Every run prints its log and saves it to `state/runs/*.json`.
@@ -34,6 +36,24 @@ $env:GEMINI_API_KEY = "..."        # optional: $env:GEMINI_MODEL = "gemini-2.5-f
 python run.py --reset workflows/card_update.yaml
 ```
 
+## Automatic updates from official sites (триггер)
+
+`watch.py` is the **trigger** (триггер). It reads `sources.yaml` (which page
+feeds which card) and runs `card_update.yaml` for every source. A page can be
+a local file or a real `https://` URL. For a URL the source plugin:
+
+- checks `robots.txt` first and refuses if the site does not allow it;
+- uses a short timeout; a slow or down site is a temporary error, so the
+  `detect` step retries 3 times;
+- turns HTML into plain text (drops menus, scripts) and compares its hash.
+
+One failing site does not stop the others. Telegram (group chat, info channel)
+is **not** automated: those cards are updated by hand for now.
+
+Known limits: a page with changing parts (date, counters) will look "changed"
+every time; the stub AI writes poor drafts from real pages (use Gemini); the
+moderator is still simulated, so for real sites a human must approve.
+
 ## Folders
 
 | Folder | What | Knows the domain? |
@@ -43,6 +63,7 @@ python run.py --reset workflows/card_update.yaml
 | `knowledge/` | Domain code: card store, AI client (stub / Gemini), text helpers | Yes |
 | `workflows/` | Workflows in YAML. Change the process here, not in Python | Yes |
 | `run.py` | Command line: builds services, runs a workflow | Glue |
+| `watch.py`, `sources.yaml` | Trigger: check all official pages, once or every N minutes | Glue |
 
 ## Key ideas (what to explain at the exam)
 

@@ -27,6 +27,23 @@ SEED = ROOT / "data" / "cards_seed.json"
 STATE = ROOT / "state"
 
 
+def prepare_state(reset: bool) -> Path:
+    """Create state/cards.json from the seed (or restore it with --reset)."""
+    STATE.mkdir(exist_ok=True)
+    cards_file = STATE / "cards.json"
+    if reset or not cards_file.exists():
+        shutil.copy(SEED, cards_file)
+        for old in ["index.json", "bot_live.json", *[p.name for p in STATE.glob("notifications_*.log")]]:
+            (STATE / old).unlink(missing_ok=True)
+        print(f"Demo data restored -> {cards_file}")
+    return cards_file
+
+
+def build_services(cards_file: Path, flaky_ai: int = 0) -> dict:
+    """Domain objects the plugins need. The engine only passes them through."""
+    return {"store": CardStore(cards_file), "llm": make_llm(flaky_ai), "state_dir": STATE}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Tiny AI workflow engine demo")
     parser.add_argument("workflow", nargs="?", help="path to a workflow YAML file")
@@ -44,13 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name:<22} {plugin.description}{undo}")
         return 0
 
-    STATE.mkdir(exist_ok=True)
-    cards_file = STATE / "cards.json"
-    if args.reset or not cards_file.exists():
-        shutil.copy(SEED, cards_file)
-        for old in ["index.json", "bot_live.json", *[p.name for p in STATE.glob("notifications_*.log")]]:
-            (STATE / old).unlink(missing_ok=True)
-        print(f"Demo data restored -> {cards_file}")
+    cards_file = prepare_state(args.reset)
     if not args.workflow:
         return 0
 
@@ -64,9 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     if "today" in workflow.inputs and not inputs.get("today") and not workflow.inputs["today"]:
         inputs["today"] = date.today().isoformat()
 
-    llm = make_llm(args.flaky_ai)
-    services = {"store": CardStore(cards_file), "llm": llm, "state_dir": STATE}
-    print(f"Running '{workflow.name}' with {llm.name} AI\n")
+    services = build_services(cards_file, args.flaky_ai)
+    print(f"Running '{workflow.name}' with {services['llm'].name} AI\n")
     result = Engine(registry, services).run(workflow, inputs)
 
     log_path = STATE / "runs" / f"{workflow.name}_{result.run_id}.json"

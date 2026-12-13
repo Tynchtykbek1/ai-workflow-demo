@@ -1,0 +1,12 @@
+# Which official page feeds which card. watch.py checks every entry.
+# `page` can be a local file (offline demo) or a real https URL.
+# Telegram (group chat, info channel) is NOT here: it is updated by hand for now.
+sources:
+  - card_id: ersu_scholarship_deadline
+    page: data/sources/ersu_scholarship.txt
+  - card_id: permesso_renewal_documents
+    page: data/sources/permesso_renewal.txt
+
+  # Real site example: copy the exact page URL from your browser, e.g.
+  # - card_id: ersu_scholarship_deadline
+  #   page: https://www.ersumessina.it/...
